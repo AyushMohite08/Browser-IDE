@@ -41,3 +41,48 @@ now Verify the headers are active — open browser DevTools (F12) → Network ta
 `cross-origin-opener-policy: same-origin`
 `cross-origin-embedder-policy: require-corp`
 
+Now we install the monaco editor in apps/web
+```
+cd apps/web
+npm install @monaco-editor/react monaco-editor
+npm install --save-dev esbuild
+npm install --save-dev vite-plugin-monaco-editor
+cd ../..
+```
+
+open apps/web/vite.config.ts and add these lines:
+```
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import monacoEditorPlugin from 'vite-plugin-monaco-editor'  // this line was added
+
+export default defineConfig({
+  plugins: [
+    react(),
+    (monacoEditorPlugin as any).default({      // this plugin was added
+      languageWorkers: [
+        'editorWorkerService',
+        'typescript',
+        'json',
+        'css',
+        'html',
+      ],
+    }),
+  ],
+  server: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    },
+  },
+})
+```
+The `(monacoEditorPlugin as any).default()` wrapper is intentional — it works around a CommonJS/ESM mismatch in this plugin. Don't simplify it or it will break.
+
+Add a basic styling in apps/web/src/index.css replacing the old one completely
+
+Delete the App.css file located at apps/web/src/App.css
+
+Create a new file apps/web/src/components/Editor/Editor.tsx
+In this file we setup a boilerplate for React app just to make user understand that he can work on react projects in our web ide. Also we create an Editor component as a wrapper on MonacoEditor so that we can drop the configured component anywhere in the split-pane layout
+
