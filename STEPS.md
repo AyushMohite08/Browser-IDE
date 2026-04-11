@@ -86,3 +86,12 @@ Delete the App.css file located at apps/web/src/App.css
 Create a new file apps/web/src/components/Editor/Editor.tsx
 In this file we setup a boilerplate for React app just to make user understand that he can work on react projects in our web ide. Also we create an Editor component as a wrapper on MonacoEditor so that we can drop the configured component anywhere in the split-pane layout
 
+imported the Editor component in the App component and tested the basic monaco editor having all its keyboard shortcuts and Intellisense working perfectly
+
+now we install the tailwind css in the apps/web so that we rebuild the app into a real IDE layout
+```
+cd apps/web
+npm install -D tailwindcss @tailwindcss/vite
+cd ../..
+```
+
