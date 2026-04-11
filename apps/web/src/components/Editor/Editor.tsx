@@ -1,27 +1,12 @@
 import MonacoEditor, { useMonaco } from '@monaco-editor/react'
 import { useEffect } from 'react'
-
-const STARTER_CODE = `import React, { useState } from 'react'
-
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <div>
-      <h1>Hello from the browser IDE!</h1>
-      <button onClick={() => setCount(count + 1)}>
-        Count: {count}
-      </button>
-    </div>
-  )
-}
-
-export default App
-`
+import { useFileStore } from '../../store/fileStore'
 
 export function Editor() {
 
   const monaco = useMonaco()
+  const { files, activeFile, updateFileContent } = useFileStore()
+  const currentFile = files[activeFile]
 
   useEffect(() => {
     if (!monaco) return
@@ -36,12 +21,15 @@ export function Editor() {
     })
   }, [monaco])
 
+  if(!currentFile) return null
+
   return (
     <MonacoEditor
       height="100%"
-      defaultLanguage="typescript"
-      defaultValue={STARTER_CODE}
+      language={currentFile.language}
+      value={currentFile.content}
       theme="vs-dark"
+      onChange={(value) => updateFileContent(activeFile, value ?? '')}
       options={{
         fontSize: 14,
         minimap: { enabled: false },

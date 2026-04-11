@@ -1,52 +1,68 @@
 import { Editor } from './components/Editor/Editor'
+import { useFileStore } from './store/fileStore'
 import './index.css'
 
+const FILE_ICON_COLOR: Record<string, string> = {
+  typescript: 'text-[#4ec9b0]',
+  css: 'text-[#42a5f5]',
+  json: 'text-[#ffd700]',
+}
+
 function App() {
+  const { files, activeFile, setActiveFile } = useFileStore()
+  const fileList = Object.values(files)
+
   return (
     <div className="flex flex-col h-screen w-screen bg-[#1e1e1e] overflow-hidden">
 
-      {/* ---- Title bar ----- */}
+      {/* Title bar */}
       <div className="flex items-center justify-between h-9 px-4 bg-[#2d2d2d] border-b border-[#404040] flex-shrink-0 select-none">
         <span className="text-[#cccccc] text-xs font-medium">browser-ide</span>
-        <span className="text-[#858585] text-xs">App.tsx</span>
+        <span className="text-[#858585] text-xs">{activeFile}</span>
       </div>
 
-      {/* ---- Main area (sidebar + editor) ----- */}
+      {/* Main area */}
       <div className="flex flex-1 overflow-hidden">
 
-        {/* ---- Left sidebar ----- */}
+        {/* Sidebar */}
         <div className="flex flex-col w-48 bg-[#252526] border-r border-[#404040] flex-shrink-0">
-
-          {/* Sidebar header */}
-          <div className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-[#bbbbb] select-none border-b border-[#404040]">
+          <div className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-[#bbbbbb] select-none border-b border-[#404040]">
             Explorer
           </div>
-
-          {/* File list placeholder */}
           <div className="flex flex-col px-2 py-1 gap-0.5">
-            <div className="flex items-center gap-2 px-2 py-1 rounded text-[#cccccc] text-xs bg-[#37373d] cursor-pointer select-none">
-              <span className="text-[10px] text-[#858585]">TSX</span>
-              <span>App.tsx</span>
-            </div>
-            <div className="flex items-center gap-2 px-2 py-1 rounded text-[#858585] text-xs hover:bg-[#2a2d2e] cursor-pointer select-none">
-              <span className="text-[10px]">TSX</span>
-              <span>main.tsx</span>
-            </div>
+            {fileList.map((file) => (
+              <div
+                key={file.path}
+                onClick={() => setActiveFile(file.path)}
+                className={`flex items-center gap-2 px-2 py-1 rounded text-xs cursor-pointer select-none transition-colors ${
+                  activeFile === file.path
+                    ? 'bg-[#37373d] text-[#cccccc]'
+                    : 'text-[#858585] hover:bg-[#2a2d2e] hover:text-[#cccccc]'
+                }`}
+              >
+                <span className={`text-[10px] font-medium ${FILE_ICON_COLOR[file.language] ?? 'text-[#858585]'}`}>
+                  {file.language === 'typescript' ? 'TSX' : file.language.toUpperCase()}
+                </span>
+                <span>{file.path}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* ---- Editor area ----- */}
+        {/* Editor area */}
         <div className="flex flex-col flex-1 overflow-hidden">
 
           {/* Tab bar */}
           <div className="flex items-center h-9 bg-[#252526] border-b border-[#404040] flex-shrink-0">
-            <div className="flex items-center gap-2 px-4 h-full border-r border-[#404040] bg-[#1e1e1e] text-[#cccccc] text-xs select-none cursor-default">
-              <span className="text-[#4ec9b0]">TSX</span>
-              <span>App.tsx</span>
+            <div className="flex items-center gap-2 px-4 h-full border-r border-[#404040] bg-[#1e1e1e] text-[#cccccc] text-xs select-none">
+              <span className={FILE_ICON_COLOR[files[activeFile]?.language] ?? 'text-[#858585]'}>
+                {files[activeFile]?.language === 'typescript' ? 'TSX' : files[activeFile]?.language?.toUpperCase()}
+              </span>
+              <span>{activeFile}</span>
             </div>
           </div>
 
-          {/* Monaco editor */}
+          {/* Monaco */}
           <div className="flex-1 overflow-hidden">
             <Editor />
           </div>
@@ -54,7 +70,7 @@ function App() {
 
       </div>
 
-      {/* ---- Status bar ----- */}
+      {/* Status bar */}
       <div className="flex items-center justify-between h-6 px-3 bg-[#007acc] flex-shrink-0 select-none">
         <span className="text-white text-[11px]">TypeScript</span>
         <span className="text-white text-[11px]">Ln 1, Col 1</span>

@@ -95,3 +95,6 @@ npm install -D tailwindcss @tailwindcss/vite
 cd ../..
 ```
 
+Added tailwindcss config in apps/web/vite.config.ts and apps/web/src/index.css
+Added some styling to make it look similar to vscode styling, keeping simplicity in design
+
