@@ -1,5 +1,13 @@
 import { useTerminalStore } from '../../store/terminalStore'
 
+// Strip ANSI escape codes for plain text display
+function stripAnsi(str: string): string {
+  return str
+    .replace(/\x1B\[[0-9;]*[mGKHJF]/g, '')
+    .replace(/\r/g, '')
+    .replace(/^[\\|/\-]\s*$/gm, '') // strip bare spinner chars on their own line
+}
+
 export function Terminal() {
   const lines = useTerminalStore((s) => s.lines)
 
@@ -13,7 +21,9 @@ export function Terminal() {
           <span className="text-[#858585]">Waiting for WebContainer...</span>
         )}
         {lines.map((line, i) => (
-          <div key={i} className="whitespace-pre-wrap break-all">{line}</div>
+          <div key={i} className="whitespace-pre-wrap break-all">
+            {stripAnsi(line)}
+          </div>
         ))}
       </div>
     </div>

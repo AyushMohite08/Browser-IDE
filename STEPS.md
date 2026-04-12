@@ -98,11 +98,22 @@ cd ../..
 Added tailwindcss config in apps/web/vite.config.ts and apps/web/src/index.css
 Added some styling to make it look similar to vscode styling, keeping simplicity in design
 
-Then for file system, we used Zustand as a fileStore that holds all the files in memory, clicking a file in the sidebar actually switches what the editor shows, also we can edit them and the changes remain. We made it behave like VFS (Virtual File System)
 ```
 cd apps/web
 npm install zustand
 cd ../..
 ```
+Then for file system, we used Zustand as a fileStore that holds all the files in memory, clicking a file in the sidebar actually switches what the editor shows, also we can edit them and the changes remain. We made it behave like VFS (Virtual File System).
 
-Now the IDE edits files in memory but can't run them. We used WebContainer to boot a real Node.js environment inside the browser tab.
+```
+cd apps/web
+npm install @webcontainer/api
+cd ../..
+```
+Now the IDE edits files in memory but can't run them. We used WebContainer to boot a real Node.js environment inside the browser tab. 
+Created a webcontainer service, which follows singleton — one instance for the entire session, it also prevents booting twice.
+Created a terminalStore using Zustand to store terminal output lines so we can display them
+Created a useWebContainer hook, that boots the WebContainer once when the app loads and streams output into the terminal store
+Finally created the Terminal component and used in the App.tsx 
+Here, we later added a useRef which helped avoid the double printing of lines by addLine function in terminal area due to StrictMode of React.
+

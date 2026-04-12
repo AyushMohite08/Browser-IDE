@@ -62,6 +62,59 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 `,
   },
 
+  'index.html': {
+    path: 'index.html',
+    language: 'html',
+    content: `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>App</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.tsx"></script>
+  </body>
+</html>
+`,
+  },
+
+  'package.json': {
+    path: 'package.json',
+    language: 'json',
+    content: JSON.stringify({
+      name: 'user-project',
+      private: true,
+      version: '0.0.0',
+      type: 'module',
+      scripts: {
+        dev: 'vite',
+        build: 'vite build',
+      },
+      dependencies: {
+        react: '^18.3.1',
+        'react-dom': '^18.3.1',
+      },
+      devDependencies: {
+        '@vitejs/plugin-react': '^4.3.4',
+        vite: '^6.3.5',
+      },
+    }, null, 2),
+  },
+
+  'vite.config.ts': {
+    path: 'vite.config.ts',
+    language: 'typescript',
+    content: `import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+})
+`,
+  },
+
 }
 
 export const useFileStore = create<FileStore>((set) => ({

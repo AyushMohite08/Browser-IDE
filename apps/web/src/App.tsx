@@ -1,5 +1,6 @@
 import { Editor } from './components/Editor/Editor'
 import { Terminal } from './components/Terminal/Terminal'
+import { Preview } from './components/Preview/Preview'
 import { useFileStore } from './store/fileStore'
 import { useWebContainer } from './hooks/useWebContainer'
 import './index.css'
@@ -8,6 +9,7 @@ const FILE_ICON_COLOR: Record<string, string> = {
   typescript: 'text-[#4ec9b0]',
   css: 'text-[#42a5f5]',
   json: 'text-[#ffd700]',
+  html: 'text-[#e06c75]',
 }
 
 function App() {
@@ -46,7 +48,9 @@ function App() {
                 }`}
               >
                 <span className={`text-[10px] font-medium ${FILE_ICON_COLOR[file.language] ?? 'text-[#858585]'}`}>
-                  {file.language === 'typescript' ? 'TSX' : file.language.toUpperCase()}
+                  {file.language === 'typescript' ? 'TSX'
+                    : file.language === 'html' ? 'HTM'
+                    : file.language.toUpperCase().slice(0, 4)}
                 </span>
                 <span>{file.path}</span>
               </div>
@@ -54,29 +58,29 @@ function App() {
           </div>
         </div>
 
-        {/* Editor + Terminal column */}
-        <div className="flex flex-col flex-1 overflow-hidden">
-
-          {/* Tab bar */}
+        {/* Editor + Terminal column (left, 55% width) */}
+        <div className="flex flex-col overflow-hidden min-h-0" style={{ flex: '0 0 55%' }}>
           <div className="flex items-center h-9 bg-[#252526] border-b border-[#404040] flex-shrink-0">
             <div className="flex items-center gap-2 px-4 h-full border-r border-[#404040] bg-[#1e1e1e] text-[#cccccc] text-xs select-none">
               <span className={FILE_ICON_COLOR[files[activeFile]?.language] ?? 'text-[#858585]'}>
-                {files[activeFile]?.language === 'typescript' ? 'TSX' : files[activeFile]?.language?.toUpperCase()}
+                {files[activeFile]?.language === 'typescript' ? 'TSX'
+                  : files[activeFile]?.language === 'html' ? 'HTML'
+                  : files[activeFile]?.language?.toUpperCase().slice(0, 4)}
               </span>
               <span>{activeFile}</span>
             </div>
           </div>
-
-          {/* Editor — takes 65% of vertical space */}
           <div className="overflow-hidden" style={{ flex: '0 0 65%' }}>
             <Editor />
           </div>
-
-          {/* Terminal — takes remaining 35% */}
           <div className="overflow-hidden" style={{ flex: '0 0 35%' }}>
             <Terminal />
           </div>
+        </div>
 
+        {/* Preview column (right, 45% width) */}
+        <div className="overflow-hidden" style={{ flex: '0 0 45%' }}>
+          <Preview />
         </div>
 
       </div>

@@ -1,36 +1,76 @@
 import { useEffect, useRef } from 'react'
 import { getWebContainer } from '../services/webcontainer'
 import { useTerminalStore } from '../store/terminalStore'
+import { usePreviewStore } from '../store/previewStore'
+import { useFileStore } from '../store/fileStore'
 
 export function useWebContainer() {
   const addLine = useTerminalStore((s) => s.addLine)
+  const { setUrl, setStatus } = usePreviewStore()
+  const files = useFileStore((s) => s.files)
   const booted = useRef(false)
 
   useEffect(() => {
     if(booted.current) return
     booted.current = true
-    
-    addLine('Booting WebContainer...')
 
-    getWebContainer()
-      .then((wc) => {
+    async function start() {
+      try {
+        addLine('Booting WebContainer...')
+        const wc = await getWebContainer()
         addLine('WebContainer ready.')
-        addLine(`Node version: checking...`)
 
-        // Spawn a quick node --version to confirm Node.js is alive
-        wc.spawn('node', ['--version']).then((process) => {
-          process.output.pipeTo(
-            new WritableStream({
-              write(chunk) {
-                addLine(`node ${chunk.trim()}`)
-              },
-            })
-          )
+        // 1. Mount all files from the VFS into WebContainer
+        addLine('Mounting files...')
+        const mountStructure: Record<string, { file: { contents: string } }> = {}
+        Object.values(files).forEach((f) => {
+          mountStructure[f.path] = { file: { contents: f.content } }
         })
-      })
-      .catch((err) => {
+        await wc.mount(mountStructure)
+        addLine('Files mounted.')
+
+        // 2. Run npm install
+        setStatus('installing')
+        addLine('Running npm install...')
+        const install = await wc.spawn('npm', ['install'])
+        install.output.pipeTo(
+          new WritableStream({
+            write(chunk) { addLine(chunk) },
+          })
+        )
+        const installCode = await install.exit
+        if (installCode !== 0) {
+          addLine(`npm install failed with code ${installCode}`)
+          setStatus('error')
+          return
+        }
+        addLine('npm install complete.')
+
+        // 3. Run npm run dev
+        setStatus('starting')
+        addLine('Starting dev server...')
+        const dev = await wc.spawn('npm', ['run', 'dev'])
+        dev.output.pipeTo(
+          new WritableStream({
+            write(chunk) { addLine(chunk) },
+          })
+        )
+
+        // 4. Wait for server-ready event — WebContainer fires this when Vite is up
+        wc.on('server-ready', (port, url) => {
+          addLine(`Server ready on port ${port}`)
+          setUrl(url)
+          setStatus('ready')
+        })
+
+      } catch (err) {
         addLine(`ERROR: ${err.message}`)
-      })
+        setStatus('error')
+      }
+    }
+
+    start()
+    
   }, [])
 
 }
