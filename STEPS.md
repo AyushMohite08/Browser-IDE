@@ -98,3 +98,11 @@ cd ../..
 Added tailwindcss config in apps/web/vite.config.ts and apps/web/src/index.css
 Added some styling to make it look similar to vscode styling, keeping simplicity in design
 
+Then for file system, we used Zustand as a fileStore that holds all the files in memory, clicking a file in the sidebar actually switches what the editor shows, also we can edit them and the changes remain. We made it behave like VFS (Virtual File System)
+```
+cd apps/web
+npm install zustand
+cd ../..
+```
+
+Now the IDE edits files in memory but can't run them. We used WebContainer to boot a real Node.js environment inside the browser tab.

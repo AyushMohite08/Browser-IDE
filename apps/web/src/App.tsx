@@ -1,5 +1,7 @@
 import { Editor } from './components/Editor/Editor'
+import { Terminal } from './components/Terminal/Terminal'
 import { useFileStore } from './store/fileStore'
+import { useWebContainer } from './hooks/useWebContainer'
 import './index.css'
 
 const FILE_ICON_COLOR: Record<string, string> = {
@@ -11,6 +13,9 @@ const FILE_ICON_COLOR: Record<string, string> = {
 function App() {
   const { files, activeFile, setActiveFile } = useFileStore()
   const fileList = Object.values(files)
+
+  // Boot WebContainer once when app loads
+  useWebContainer()
 
   return (
     <div className="flex flex-col h-screen w-screen bg-[#1e1e1e] overflow-hidden">
@@ -49,7 +54,7 @@ function App() {
           </div>
         </div>
 
-        {/* Editor area */}
+        {/* Editor + Terminal column */}
         <div className="flex flex-col flex-1 overflow-hidden">
 
           {/* Tab bar */}
@@ -62,10 +67,16 @@ function App() {
             </div>
           </div>
 
-          {/* Monaco */}
-          <div className="flex-1 overflow-hidden">
+          {/* Editor — takes 65% of vertical space */}
+          <div className="overflow-hidden" style={{ flex: '0 0 65%' }}>
             <Editor />
           </div>
+
+          {/* Terminal — takes remaining 35% */}
+          <div className="overflow-hidden" style={{ flex: '0 0 35%' }}>
+            <Terminal />
+          </div>
+
         </div>
 
       </div>
