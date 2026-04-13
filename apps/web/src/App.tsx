@@ -2,6 +2,7 @@ import { Editor } from './components/Editor/Editor'
 import { Terminal } from './components/Terminal/Terminal'
 import { Preview } from './components/Preview/Preview'
 import { useFileStore } from './store/fileStore'
+import { useFileSync } from './hooks/useFileSync'
 import { useWebContainer } from './hooks/useWebContainer'
 import './index.css'
 
@@ -18,6 +19,7 @@ function App() {
 
   // Boot WebContainer once when app loads
   useWebContainer()
+  useFileSync()
 
   return (
     <div className="flex flex-col h-screen w-screen bg-[#1e1e1e] overflow-hidden">
