@@ -26,6 +26,7 @@ export function Editor() {
   return (
     <MonacoEditor
       height="100%"
+      path={activeFile}
       language={currentFile.language}
       value={currentFile.content}
       theme="vs-dark"

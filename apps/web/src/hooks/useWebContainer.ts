@@ -8,9 +8,12 @@ export function useWebContainer() {
   const addLine = useTerminalStore((s) => s.addLine)
   const { setUrl, setStatus } = usePreviewStore()
   const files = useFileStore((s) => s.files)
+  const hydrated = useFileStore((s) => s.hydrated)
   const booted = useRef(false)
 
   useEffect(() => {
+    // Wait until IndexedDB has finished loading before booting
+    if (!hydrated) return
     if(booted.current) return
     booted.current = true
 
@@ -71,6 +74,6 @@ export function useWebContainer() {
 
     start()
     
-  }, [])
+  }, [hydrated])
 
 }

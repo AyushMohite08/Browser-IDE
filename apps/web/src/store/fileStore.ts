@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { get, set } from 'idb-keyval'
 
 export interface FileEntry {
   path: string        // e.g. 'App.tsx'
@@ -9,11 +10,14 @@ export interface FileEntry {
 interface FileStore {
   files: Record<string, FileEntry>   // path → FileEntry
   activeFile: string                 // which file is open
+  hydrated: boolean                  // prevents the app from booting the WebContainer before IndexedDB has finished loading
   setActiveFile: (path: string) => void
   updateFileContent: (path: string, content: string) => void
+  setFiles: (files: Record<string, FileEntry>) => void 
+  setHydrated: (value: boolean) => void
 }
 
-const INITIAL_FILES: Record<string, FileEntry> = {
+export const INITIAL_FILES: Record<string, FileEntry> = {
 
   'App.tsx': {
     path: 'App.tsx',
@@ -120,6 +124,7 @@ export default defineConfig({
 export const useFileStore = create<FileStore>((set) => ({
   files: INITIAL_FILES,
   activeFile: 'App.tsx',
+  hydrated: false,
   
   setActiveFile: (path) => set({ activeFile: path }),
 
@@ -130,5 +135,8 @@ export const useFileStore = create<FileStore>((set) => ({
         [path]: { ...state.files[path], content },
       },
   })),
+
+  setFiles: (files) => set({ files }),
+  setHydrated: (value) => set({ hydrated: value }),
 
 }))

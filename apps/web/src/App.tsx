@@ -3,6 +3,7 @@ import { Terminal } from './components/Terminal/Terminal'
 import { Preview } from './components/Preview/Preview'
 import { useFileStore } from './store/fileStore'
 import { useFileSync } from './hooks/useFileSync'
+import { useFilePersistence } from './hooks/useFilePersistence'
 import { useWebContainer } from './hooks/useWebContainer'
 import './index.css'
 
@@ -18,6 +19,7 @@ function App() {
   const fileList = Object.values(files)
 
   // Boot WebContainer once when app loads
+  useFilePersistence() 
   useWebContainer()
   useFileSync()
 
