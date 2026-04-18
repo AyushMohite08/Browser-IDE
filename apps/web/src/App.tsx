@@ -1,5 +1,6 @@
 import { Editor } from './components/Editor/Editor'
 import { Terminal } from './components/Terminal/Terminal'
+import { Toolbar } from './components/Toolbar/Toolbar'
 import { Preview } from './components/Preview/Preview'
 import { useFileStore } from './store/fileStore'
 import { useFileSync } from './hooks/useFileSync'
@@ -40,6 +41,9 @@ function App() {
           <div className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-[#bbbbbb] select-none border-b border-[#404040]">
             Explorer
           </div>
+
+          <Toolbar />
+
           <div className="flex flex-col px-2 py-1 gap-0.5">
             {fileList.map((file) => (
               <div
@@ -53,7 +57,7 @@ function App() {
               >
                 <span className={`text-[10px] font-medium ${FILE_ICON_COLOR[file.language] ?? 'text-[#858585]'}`}>
                   {file.language === 'typescript' ? 'TSX'
-                    : file.language === 'html' ? 'HTM'
+                    : file.language === 'html' ? 'HTML'
                     : file.language.toUpperCase().slice(0, 4)}
                 </span>
                 <span>{file.path}</span>

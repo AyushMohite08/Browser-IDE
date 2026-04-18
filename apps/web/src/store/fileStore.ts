@@ -15,6 +15,8 @@ interface FileStore {
   updateFileContent: (path: string, content: string) => void
   setFiles: (files: Record<string, FileEntry>) => void 
   setHydrated: (value: boolean) => void
+  addFile: (path: string, language: string) => void
+  resetProject: () => void
 }
 
 export const INITIAL_FILES: Record<string, FileEntry> = {
@@ -138,5 +140,20 @@ export const useFileStore = create<FileStore>((set) => ({
 
   setFiles: (files) => set({ files }),
   setHydrated: (value) => set({ hydrated: value }),
+
+  addFile: (path, language) => 
+    set((state) => ({
+      files: {
+        ...state.files,
+        [path]: { path, language, content: '' },
+      },
+      activeFile: path,
+    })),
+
+  resetProject: () => 
+    set({
+      files: INITIAL_FILES,
+      activeFile: 'App.tsx',
+    }),
 
 }))

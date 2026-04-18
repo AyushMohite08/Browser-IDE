@@ -1,8 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { get, set } from 'idb-keyval'
+import { get, set, del } from 'idb-keyval'
 import { useFileStore, INITIAL_FILES } from '../store/fileStore'
 
 const IDB_KEY = 'browser-ide-files'
+
+export async function clearPersistedFiles() {
+  await del(IDB_KEY)
+}
 
 export function useFilePersistence() {
   const { setFiles, setHydrated, files, hydrated } = useFileStore()
@@ -46,4 +50,17 @@ export function useFilePersistence() {
     }, 1000)
 
   }, [files, hydrated])
+
+  // Emergency save on tab close — bypasses the debounce
+  useEffect(() => {
+    function handleUnload() {
+      if (!hydrated) return
+      // idb-keyval's set is async but we fire it anyway —
+      // modern browsers give ~500ms for async work in beforeunload
+      import('idb-keyval').then(({ set }) => set(IDB_KEY, files))
+    }
+    window.addEventListener('beforeunload', handleUnload)
+    return () => window.removeEventListener('beforeunload', handleUnload)
+  }, [files, hydrated])
+  
 }

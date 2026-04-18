@@ -170,4 +170,15 @@ So to implement the above two points, we would first update the fileStore.ts to 
 
 Then we create a new hook 'useFilePersistence.ts', this hook actually does the thing of fetching the content from IndexedDB and loading that into the Files(Zustand) on the ide. Also it saves the new changes in files(Zustand) to IndexedDB.
 
-In the useWebContainer.ts file, we add that boolean check to start the booting only if the hydrated flag tells its complete
+In the useWebContainer.ts file, we add that boolean check to start the booting only if the hydrated flag tells its complete and call the useFilePersistence hook from the App.tsx
+
+The file are getting saved even after refresh. Now we added a small feature a New File Button and a Reset button
+
+For implementing that we created a Toolbar.tsx component, here for each new file inserted in, we check its naming and .extensions if proper or not and accordingly add it in our structure. For reset, we first clear the entry of code from IndexedDB completely, call the reset function which replaces all the files present with the INITIAL_FILES defined.
+Then we place this component in App.tsx properly.
+
+Also, two notice-able changes were made later:
+- We earlier used to write all files every time any file changes in useFileSync including `vite.config.ts`. Vite watches its own config file and does a full server restart whenever it sees it touched. That's why the preview goes down repeatedly, to tackle it we implemented 
+a prevFilesRef snapshot, that tracks the last written state — only files whose content actually changed get written. Config files that cause Vite restarts are blocked entirely from keystroke sync.
+- a second here or there might miss a quick tab close, and the changes wont be saved in IndexedDB. To avoid the browser fires a `beforeunload` event just before the page closes — we can use it to do a final immediate save in IndexedDB.
+

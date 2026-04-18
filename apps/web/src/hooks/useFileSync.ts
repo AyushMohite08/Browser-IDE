@@ -2,15 +2,32 @@ import { useEffect, useRef } from 'react'
 import { useFileStore } from '../store/fileStore'
 import { getWebContainer } from '../services/webcontainer'
 
+// These files cause Vite to fully restart if touched — never sync on keystroke
+const VITE_CONFIG_FILES = new Set([
+  'vite.config.ts',
+  'vite.config.js',
+  'package.json',
+  // 'index.html',
+])
+
 export function useFileSync() {
   const files = useFileStore((s) => s.files)
+  const prevFilesRef = useRef<typeof files>({})
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
 
   useEffect(() => {
-    // For each file that exists, set up a debounced write to WebContainer FS
+    const prevFiles = prevFilesRef.current
+
     Object.values(files).forEach((file) => {
-      // Clear any existing timer for this file
-      if(debounceTimers.current[file.path]) {
+      // Skip config files — they restart the Vite server when written
+      if (VITE_CONFIG_FILES.has(file.path)) return
+
+      // Skip if content hasn't actually changed
+      const prev = prevFiles[file.path]
+      if (prev && prev.content === file.content) return
+
+      // Clear existing timer for this specific file
+      if (debounceTimers.current[file.path]) {
         clearTimeout(debounceTimers.current[file.path])
       }
 
@@ -19,10 +36,14 @@ export function useFileSync() {
         try {
           const wc = await getWebContainer()
           await wc.fs.writeFile(file.path, file.content)
-        } catch (err) {
-          // WebContainer not ready yet — this is fine on first render
+        } catch {
+          // WebContainer not ready yet — safe to ignore
         }
       }, 300)
     })
+
+    // Update previous snapshot
+    prevFilesRef.current = files
+    
   }, [files])
 }
