@@ -21,53 +21,6 @@ interface FileStore {
 
 export const INITIAL_FILES: Record<string, FileEntry> = {
 
-  'App.tsx': {
-    path: 'App.tsx',
-    language: 'typescript',
-    content: `import React, { useState } from 'react'
-
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <div>
-      <h1>Hello from the browser IDE!</h1>
-      <button onClick={() => setCount(count + 1)}>
-        Count: {count}
-      </button>
-    </div>
-  )
-}
-
-export default App
-`,
-  },
-
-  'main.tsx': {
-    path: 'main.tsx',
-    language: 'typescript',
-    content: `import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from './App'
-
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-)
-`,
-  },
-
-  'index.css': {
-    path: 'index.css',
-    language: 'css',
-    content: `body {
-  margin: 0;
-  font-family: sans-serif;
-}
-`,
-  },
-
   'index.html': {
     path: 'index.html',
     language: 'html',
@@ -80,7 +33,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/main.tsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
 `,
@@ -121,6 +74,54 @@ export default defineConfig({
 `,
   },
 
+  'src/main.tsx': {
+    path: 'src/main.tsx',
+    language: 'typescript',
+    content: `import React from 'react'
+import ReactDOM from 'react-dom/client'
+import App from './App'
+import './index.css'
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)
+`,
+  },
+
+  'src/App.tsx': {
+    path: 'src/App.tsx',
+    language: 'typescript',
+    content: `import React, { useState } from 'react'
+
+function App() {
+  const [count, setCount] = useState(0)
+
+  return (
+    <div>
+      <h1>Hello from the browser IDE!</h1>
+      <button onClick={() => setCount(count + 1)}>
+        Count: {count}
+      </button>
+    </div>
+  )
+}
+
+export default App
+`,
+  },
+
+  'src/index.css': {
+    path: 'src/index.css',
+    language: 'css',
+    content: `body {
+  margin: 0;
+  font-family: sans-serif;
+}
+`,
+  },
+
 }
 
 export const useFileStore = create<FileStore>((set) => ({
@@ -153,7 +154,7 @@ export const useFileStore = create<FileStore>((set) => ({
   resetProject: () => 
     set({
       files: INITIAL_FILES,
-      activeFile: 'App.tsx',
+      activeFile: 'src/App.tsx',
     }),
 
 }))

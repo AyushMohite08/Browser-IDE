@@ -1,33 +1,41 @@
 import { useFileStore, INITIAL_FILES } from '../../store/fileStore'
 import { clearPersistedFiles } from '../../hooks/useFilePersistence'
-
-const VITE_CONFIG_FILES = new Set([
-  'vite.config.ts', 
-  'vite.config.js', 
-  'package.json', 
-  // 'index.html'
-])
+import { SUPPORTED_EXTENSIONS, PROTECTED_FILES } from '../../lib/fileUtils'
 
 export function Toolbar() {
   const { addFile, resetProject, files } = useFileStore()
 
   function handleNewFile() {
-    const name = window.prompt('File name (e.g. utils.ts, styles.css):')
-
+    const name = window.prompt('File path (e.g. src/components/Button.tsx):')
     if (!name || !name.trim()) return
 
-    const trimmed = name.trim()
+    const trimmed = name.trim().replace(/^\/+/, '').replace(/\/+$/, '') // strip leading and trailing slashes
+
+    // Each segment must be valid, separated by /
+    const segments = trimmed.split('/')
+    const segmentPattern = /^[a-zA-Z0-9_\-\.]+$/
 
     // Must have a name and a valid extension
-    const validPattern = /^[a-zA-Z0-9_\-]+(\.[a-zA-Z0-9]+)+$/
-    if (!validPattern.test(trimmed)) {
-      alert('Invalid file name.\n\nRules:\n• Must have an extension (e.g. Button.tsx)\n• Only letters, numbers, hyphens, underscores\n• No spaces or special characters')
+    if (
+      segments.length === 0 ||
+      segments.some((s) => !segmentPattern.test(s)) ||
+      !trimmed.includes('.')
+    ) {
+      alert(
+        'Invalid file path.\n\nExamples:\n• Button.tsx\n• src/components/Button.tsx\n• src/styles/theme.css \n\nRules:\n• Must have an extension\n• Only letters, numbers, hyphens, underscores\n• No spaces or special characters'
+      )
       return
-    }
+    }  
+
+    // const validPattern = /^[a-zA-Z0-9_\-]+(\.[a-zA-Z0-9]+)+$/
+    // if (!validPattern.test(trimmed)) {
+    //   alert('Invalid file path.\n\nExamples:\n• Button.tsx\n• src/components/Button.tsx\n• styles/theme.css \n\nOr \n\nInvalid file name.\n\nRules:\n• Must have an extension (e.g. Button.tsx)\n• Only letters, numbers, hyphens, underscores\n• No spaces or special characters')
+    //   return
+    // }
 
     // Block config files — editing them breaks the dev server
-    if (VITE_CONFIG_FILES.has(trimmed)) {
-      alert(`"${trimmed}" is a configuration file and cannot be created manually.`)
+    if (PROTECTED_FILES.has(trimmed)) {
+      alert(`"${trimmed}" is a protected configuration file.`)
       return
     }
 
@@ -37,18 +45,6 @@ export function Toolbar() {
     }
 
     const ext = trimmed.split('.').pop() ?? ''
-
-    const SUPPORTED_EXTENSIONS: Record<string, string> = {
-      ts: 'typescript',
-      tsx: 'typescript',
-      js: 'javascript',
-      jsx: 'javascript',
-      css: 'css',
-      json: 'json',
-      html: 'html',
-      md: 'markdown',
-      txt: 'text',
-    }
     // check for unsupported files names or extensions and proper placement of dot
     if (!SUPPORTED_EXTENSIONS[ext]) {
       alert(`".${ext}" files are not supported.\n\nSupported: .ts .tsx .js .jsx .css .json .html .md .txt`)

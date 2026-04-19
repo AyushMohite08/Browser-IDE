@@ -25,9 +25,24 @@ export function useWebContainer() {
 
         // 1. Mount all files from the VFS into WebContainer
         addLine('Mounting files...')
-        const mountStructure: Record<string, { file: { contents: string } }> = {}
+        const mountStructure: Record<string, any> = {}
         Object.values(files).forEach((f) => {
-          mountStructure[f.path] = { file: { contents: f.content } }
+          const parts = f.path.split('/')
+          let current = mountStructure
+
+          // Create nested folder structure
+          parts.forEach((part, index) => {
+            if (index === parts.length - 1) {
+              // Last part — this is the file
+              current[part] = { file: { contents: f.content } }
+            } else {
+              // Middle part — this is a directory
+              if (!current[part]) {
+                current[part] = { directory: {} }
+              }
+              current = current[part].directory
+            }
+          })
         })
         await wc.mount(mountStructure)
         addLine('Files mounted.')
