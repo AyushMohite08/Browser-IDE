@@ -1,3 +1,5 @@
+import { useMonaco } from '@monaco-editor/react'
+import { useState, useEffect } from 'react'
 import { Editor } from './components/Editor/Editor'
 import { Terminal } from './components/Terminal/Terminal'
 import { Toolbar } from './components/Toolbar/Toolbar'
@@ -6,6 +8,7 @@ import { useFileStore } from './store/fileStore'
 import { useFileSync } from './hooks/useFileSync'
 import { useFilePersistence } from './hooks/useFilePersistence'
 import { useMonacoModels } from './hooks/useMonacoModels'
+import { useTypeDefinitions } from './hooks/useTypeDefinitions'
 import { useWebContainer } from './hooks/useWebContainer'
 import './index.css'
 
@@ -17,6 +20,9 @@ const FILE_ICON_COLOR: Record<string, string> = {
 }
 
 function App() {
+  const monaco = useMonaco()
+  const [errorCount, setErrorCount] = useState(0)
+
   const { files, activeFile, setActiveFile } = useFileStore()
   const fileList = Object.values(files)
 
@@ -25,6 +31,21 @@ function App() {
   useWebContainer()
   useFileSync()
   useMonacoModels()
+  useTypeDefinitions()
+
+  useEffect(() => {
+    if (!monaco) return
+  
+    const disposable = monaco.editor.onDidChangeMarkers(() => {
+      const allMarkers = monaco.editor.getModelMarkers({})
+      const errors = allMarkers.filter(
+        (m) => m.severity === monaco.MarkerSeverity.Error
+      )
+      setErrorCount(errors.length)
+    })
+  
+    return () => disposable.dispose()
+  }, [monaco])
 
   return (
     <div className="flex flex-col h-screen w-screen bg-[#1e1e1e] overflow-hidden">
@@ -74,13 +95,13 @@ function App() {
             <div className="flex items-center gap-2 px-4 h-full border-r border-[#404040] bg-[#1e1e1e] text-[#cccccc] text-xs select-none">
               <span className={FILE_ICON_COLOR[files[activeFile]?.language] ?? 'text-[#858585]'}>
                 {files[activeFile]?.language === 'typescript' ? 'TSX'
-                  : files[activeFile]?.language === 'html' ? 'HTML'
                   : files[activeFile]?.language?.toUpperCase().slice(0, 4)}
               </span>
               <span>{activeFile}</span>
             </div>
           </div>
-          <div className="overflow-hidden" style={{ flex: '0 0 65%' }}>
+          {/* Editor — takes 65% of vertical space */}
+          <div className="relative" style={{ flex: '0 0 65%' }}>
             <Editor />
           </div>
           <div className="overflow-hidden" style={{ flex: '0 0 35%' }}>
@@ -98,7 +119,14 @@ function App() {
       {/* Status bar */}
       <div className="flex items-center justify-between h-6 px-3 bg-[#007acc] flex-shrink-0 select-none">
         <span className="text-white text-[11px]">TypeScript</span>
-        <span className="text-white text-[11px]">Ln 1, Col 1</span>
+        <div className="flex items-center gap-3">
+          {errorCount > 0 && (
+            <span className="text-white text-[11px]">
+              ⓪ {errorCount} {errorCount === 1 ? 'error' : 'errors'}
+            </span>
+          )}
+          <span className="text-white text-[11px]">Ln 1, Col 1</span>
+        </div>
       </div>
 
     </div>
