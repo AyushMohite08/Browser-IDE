@@ -13,12 +13,23 @@ export function Editor() {
 
     monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
       target: monaco.languages.typescript.ScriptTarget.ESNext,
-      jsx: monaco.languages.typescript.JsxEmit.React,
-      jsxFactory: 'React.createElement',
+      jsx: monaco.languages.typescript.JsxEmit.ReactJSX,
+      jsxImportSource: 'react',
       esModuleInterop: true,
       allowSyntheticDefaultImports: true,
       moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
+      baseUrl: 'file:///',
+      paths: {},
+      strict: false,
+      skipLibCheck: true,
     })
+
+    // Tell Monaco to show all diagnostics inline
+    monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
+      noSemanticValidation: false,
+      noSyntaxValidation: false,
+    })
+
   }, [monaco])
 
   if(!currentFile) return null
@@ -26,7 +37,7 @@ export function Editor() {
   return (
     <MonacoEditor
       height="100%"
-      path={activeFile}
+      path={`file:///${activeFile}`}
       language={currentFile.language}
       value={currentFile.content}
       theme="vs-dark"

@@ -5,6 +5,7 @@ import { Preview } from './components/Preview/Preview'
 import { useFileStore } from './store/fileStore'
 import { useFileSync } from './hooks/useFileSync'
 import { useFilePersistence } from './hooks/useFilePersistence'
+import { useMonacoModels } from './hooks/useMonacoModels'
 import { useWebContainer } from './hooks/useWebContainer'
 import './index.css'
 
@@ -23,6 +24,7 @@ function App() {
   useFilePersistence() 
   useWebContainer()
   useFileSync()
+  useMonacoModels()
 
   return (
     <div className="flex flex-col h-screen w-screen bg-[#1e1e1e] overflow-hidden">
