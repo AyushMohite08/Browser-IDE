@@ -10,6 +10,7 @@ import { useFileStore } from './store/fileStore'
 import { useFileSync } from './hooks/useFileSync'
 import { useFilePersistence } from './hooks/useFilePersistence'
 import { useMonacoModels } from './hooks/useMonacoModels'
+import { useShell } from './hooks/useShell'
 import { useTypeDefinitions } from './hooks/useTypeDefinitions'
 import { useWebContainer } from './hooks/useWebContainer'
 import './index.css'
@@ -27,6 +28,7 @@ function App() {
   useFileSync()
   useMonacoModels()
   useTypeDefinitions()
+  useShell()
 
   useEffect(() => {
     if (!monaco) return

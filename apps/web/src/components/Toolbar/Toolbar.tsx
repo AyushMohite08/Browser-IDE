@@ -1,4 +1,4 @@
-import { useFileStore, INITIAL_FILES } from '../../store/fileStore'
+import { useFileStore } from '../../store/fileStore'
 import { clearPersistedFiles } from '../../hooks/useFilePersistence'
 import { SUPPORTED_EXTENSIONS, PROTECTED_FILES } from '../../lib/fileUtils'
 

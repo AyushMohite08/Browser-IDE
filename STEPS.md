@@ -182,3 +182,116 @@ Also, two notice-able changes were made later:
 a prevFilesRef snapshot, that tracks the last written state — only files whose content actually changed get written. Config files that cause Vite restarts are blocked entirely from keystroke sync.
 - a second here or there might miss a quick tab close, and the changes wont be saved in IndexedDB. To avoid the browser fires a `beforeunload` event just before the page closes — we can use it to do a final immediate save in IndexedDB.
 
+#### What's done
+- Phase 1 — Monaco editor, WebContainer, npm install, Vite dev server, live preview
+- Phase 2 — Live HMR sync, IndexedDB persistence, new file, reset, sync fixes
+
+#### Remaining Phases
+- Phase 3 — Multi-file TypeScript Intelligence
+Register all VFS files as Monaco models simultaneously so IntelliSense works across files. Right now if you create Button.tsx and import it in App.tsx, Monaco shows a red underline. This phase fixes that. Also adds go-to-definition, hover types, and cross-file error checking.
+- Phase 4 — xterm.js Real Terminal
+Replace the plain div terminal with a proper xterm.js terminal wired into a WebContainer shell. Users can type actual commands — npm install three, ls, cat App.tsx. This is also where you add a "Run" button that restarts the dev server cleanly.
+- Phase 5 — Google Drive Cloud Sync
+OAuth2 PKCE login, save/open projects from Google Drive, share project via URL. Files survive across devices. No backend needed for this phase.
+- Phase 6 — DX Polish
+Error overlay (Vite-style red screen on compile errors), multiple editor themes, resizable panels, GitHub Gist import, project templates (React, Three.js, vanilla TS).
+- Phase 7 — Backend + Auth
+Postgres project storage, user accounts, project history. Required before collaboration.
+- Phase 8 — Collaboration
+Yjs CRDT multi-user editing, shared cursors, presence indicators.
+
+Right now Monaco only knows about the file currently open in the editor. The TypeScript worker is single-file aware — it has no idea Button.tsx exists when you're editing App.tsx. So import { Button } from './Button' gets a red underline even if the file exists in your sidebar.
+The fix: register every file in the VFS as a Monaco model at startup, and keep those models in sync as files are edited or created. The TypeScript worker then sees the entire project and gives you cross-file completions, hover types, and go-to-definition — exactly like VS Code
+
+Monaco has a concept called "models" — each open file is a model with a URI.
+A Model is Monaco's internal representation of a physical file. It consists of:
+1) A URI (Uniform Resource Identifier): A fake file path like file:///App.tsx.
+2) The Content: The actual code.
+3) The Language: TypeScript, CSS, etc.
+By creating a Model for every single file in your project in the background—even the ones the user isn't currently looking at—Monaco's built-in TypeScript Language Server can scan all of them simultaneously. It creates a virtual project graph, enabling cross-file intelligence.
+
+Right now we create a model lazily when a file is opened in the editor. We need to eagerly create models for every file in the VFS on boot, so the TypeScript worker can see all of them even when they're not the active tab.
+useMonacoModels.ts hook is created which is a background worker. Its entire job is to watch your Zustand files store and silently mirror it into Monaco's internal Model system.
+In the Editor.tsx, typescript compiler configuration we define baseUrl which does the work of cross-file imports, make no validations false (ie. it would validate now, and show red wiggly lines for errors), By passing 
+```
+<MonacoEditor
+  path={`file:///${activeFile}`}
+```
+passing the path (the URI), the React wrapper automatically finds the specific background Model created in useMonacoModels and mounts it to the screen.
+Finally that hook is imported in App.tsx
+
+Even with multi-file models working, Monaco's TypeScript worker doesn't know what useState, useEffect, or JSX types are — because @types/react isn't installed in the IDE shell itself, only in the WebContainer. We need to fetch those type definitions and register them with Monaco directly.
+More Detailed:
+**The Concept: The Two node_modules**
+Right now, the Web IDE has a slight split personality:
+- The Runtime (WebContainer): When it runs npm install, it downloads the actual React JavaScript code into its virtual hard drive. It knows how to run React.
+- The Editor (Monaco): Monaco is completely blind to what the WebContainer is doing. If a user types import { useState } from 'react', Monaco will draw a red squiggle under it saying "Cannot find module 'react'".
+Even though the user's code will run perfectly in the Preview window, the Editor experience will be terrible because Monaco doesn't know what React is.
+
+To fix this, we need to manually teach Monaco about React. We do this by downloading TypeScript Declaration Files (.d.ts)—files that contain no actual logic, just the "blueprints" (types, interfaces, and function signatures) of a library.
+We create hook as useTypeDefinitions.ts and in that a CDN map TYPE_SOURCES where we define a dummy path for node_modules and other things just for the Monaco editor to feel they are really present and its references would be taken from the url along.
+There this url references are actually taken out into a const content and put into Monaco Intellisense using a magic Monaco API, 'addExtraLib' (add Extra Library)
+```
+monaco.languages.typescript.typescriptDefaults.addExtraLib(
+  content,
+  path
+)
+```
+finally this thing is also added in the App.tsx and called on boot
+
+Then we have added a Global Error Tracking in the below status bar, 
+Inside Monaco, "Diagnostics" or "Markers" are the official terms for the red, yellow, and green squiggles you see under your code.
+`const disposable = monaco.editor.onDidChangeMarkers(() => {`
+This is a global event listener for squiggle changes, inside it the line 
+`const allMarkers = monaco.editor.getModelMarkers({})`
+gets all the squiggle appeared lines, whatever the color of the squiggles be yellow, red, etc.
+```
+const errors = allMarkers.filter(
+  (m) => m.severity === monaco.MarkerSeverity.Error
+)
+setErrorCount(errors.length)
+```
+the above patch filters out specifically the red ones and its count is then stored or set in state. This code is put in a useEffect in App.tsx
+
+A JSX, TSX aware single line comment toggle was added by some custom logic in useEffect in Editor.tsx component for user experience enhancement
+
+Now moving to phase 4, before implementing xterm.js terminal, we would introduce folders in our VFS. 
+For the Folder Support implementation,
+we made a bit changes in fileStore.ts by updating paths of INITIAL_FILES, changes in logic of useWebContainer.ts when mounting the files in the container and the big update was we created a FileTree component which now handled files and folders, also there were too many constants defined values, we moved them in src/lib/fileUtils.ts
+In the FileTree component, tackling one of the most classic computer science problems in UI development: **The Recursive File Tree**
+Up until this point, the sidebar of IDE was just a flat list of files. If it had a file at src/components/Button.tsx, it just showed up as exactly that long string. To make the IDE feel like a real editor, it needed folders that can open, close, and nest infinitely.
+In the Zustand store, the files were saved as a "Flat Dictionary" because it makes looking up and updating files instant (`O(1)` time complexity). However, user interfaces need "Nested Trees".
+
+the **buildTree** function in FileTree component, is a classic tree-building loop. It takes a path like src/hooks/useToggle.ts and chops it into an array: ['src', 'hooks', 'useToggle.ts']. It walks down the array. If the src folder doesn't exist in our temporary root object, it creates it. It keeps stepping deeper until it hits the very last item (index === parts.length - 1), which it flags as an actual file (__file: true)
+what buildTree function created was like:
+```
+{
+  "src": {
+    "components": {
+      "Button.tsx": { "__file": true, "path": "src/components/Button.tsx" }
+    },
+    "App.tsx": { "__file": true, "path": "src/App.tsx" }
+  },
+  "package.json": { "__file": true, "path": "package.json" }
+}
+```
+this is fed into **toNodes** function which is actually present inside the buildTree itself, takes the dictionary of buildTree and converts it into an array of TreeNode objects which React could understand easily. The sort in there does the work of sorting folder and files properly in order and make them properly appear.
+
+other notice-able thing in FileTree component is the indentation math. Everytime for the same depth, same indentation gets provided, giving seemless UI.
+
+Now, the folder thing is mostly working, moving to the terminal. The terminal is a plain div that just appends text lines. It can't accept input, doesn't render colours, and can't run commands. We're replacing it with xterm.js — a full terminal emulator — wired directly into a WebContainer shell process. The user will be able to type npm install three, press enter, and actually install it. ls, cat src/App.tsx, mkdir src/utils — all real commands, all affecting the actual WebContainer filesystem.
+```
+cd apps/web
+npm install @xterm/xterm @xterm/addon-fit @xterm/addon-web-links
+cd ../..
+```
+here,
+`@xterm/xterm` — the terminal emulator itself
+`@xterm/addon-fit` — makes the terminal resize to fit its container automatically
+`@xterm/addon-web-links` — makes URLs in terminal output clickable
+
+xterm.js ships its own stylesheet that must be imported, to add it and use, open apps/web/src/index.css and add this line below tailwind import
+```
+@import "@xterm/xterm/css/xterm.css";
+```
+The old `terminalStore.ts` stored plain text lines. The new one just needs to hold a ref to the xterm instance so other parts of the app can write to it.

@@ -5,8 +5,8 @@ import { usePreviewStore } from '../store/previewStore'
 import { useFileStore } from '../store/fileStore'
 
 export function useWebContainer() {
-  const addLine = useTerminalStore((s) => s.addLine)
-  const { setUrl, setStatus } = usePreviewStore()
+  const write = useTerminalStore((s) => s.write)
+  const { setStatus } = usePreviewStore()
   const files = useFileStore((s) => s.files)
   const hydrated = useFileStore((s) => s.hydrated)
   const booted = useRef(false)
@@ -19,12 +19,12 @@ export function useWebContainer() {
 
     async function start() {
       try {
-        addLine('Booting WebContainer...')
+        write('Booting WebContainer...\r\n')
         const wc = await getWebContainer()
-        addLine('WebContainer ready.')
+        write('WebContainer ready.\r\n')
 
         // 1. Mount all files from the VFS into WebContainer
-        addLine('Mounting files...')
+        write('Mounting files...\r\n')
         const mountStructure: Record<string, any> = {}
         Object.values(files).forEach((f) => {
           const parts = f.path.split('/')
@@ -45,44 +45,35 @@ export function useWebContainer() {
           })
         })
         await wc.mount(mountStructure)
-        addLine('Files mounted.')
+        write('Files mounted.\r\n')
 
         // 2. Run npm install
         setStatus('installing')
-        addLine('Running npm install...')
+        write('Running npm install...\r\n')
         const install = await wc.spawn('npm', ['install'])
         install.output.pipeTo(
           new WritableStream({
-            write(chunk) { addLine(chunk) },
+            write(chunk) { 
+              write(chunk) 
+            },
           })
         )
         const installCode = await install.exit
         if (installCode !== 0) {
-          addLine(`npm install failed with code ${installCode}`)
+          write(`\r\nnpm install failed (exit ${installCode})\r\n`)
           setStatus('error')
           return
         }
-        addLine('npm install complete.')
+        write('\r\nnpm install complete.\r\n')
 
+        // Signal that WebContainer is ready for the shell to take over
         // 3. Run npm run dev
+        useTerminalStore.getState().setWcReady(true)
         setStatus('starting')
-        addLine('Starting dev server...')
-        const dev = await wc.spawn('npm', ['run', 'dev'])
-        dev.output.pipeTo(
-          new WritableStream({
-            write(chunk) { addLine(chunk) },
-          })
-        )
-
-        // 4. Wait for server-ready event — WebContainer fires this when Vite is up
-        wc.on('server-ready', (port, url) => {
-          addLine(`Server ready on port ${port}`)
-          setUrl(url)
-          setStatus('ready')
-        })
+        write('\r\nShell ready — run "npm run dev" to start the server.\r\n\r\n')
 
       } catch (err) {
-        addLine(`ERROR: ${err.message}`)
+        write(`\r\nERROR: ${err.message}\r\n`)
         setStatus('error')
       }
     }
