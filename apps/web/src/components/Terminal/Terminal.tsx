@@ -54,9 +54,14 @@ export function Terminal() {
 
     // Resize observer — refit when container size changes
     const observer = new ResizeObserver(() => {
-      try { fitAddon.fit() } catch {}
+      requestAnimationFrame(() => {
+        try { fitAddonRef.current?.fit() } catch {}
+      })
     })
-    observer.observe(containerRef.current)
+    // const observer = new ResizeObserver(() => {
+    //   try { fitAddon.fit() } catch {}
+    // })
+    // observer.observe(containerRef.current)
 
     return () => {
       observer.disconnect()

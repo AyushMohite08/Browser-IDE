@@ -9,6 +9,7 @@ import { FILE_ICON_COLOR, getFileIconLabel } from './lib/fileUtils'
 import { useFileStore } from './store/fileStore'
 import { useFileSync } from './hooks/useFileSync'
 import { useFilePersistence } from './hooks/useFilePersistence'
+import { useFileWatcher } from './hooks/useFileWatcher'
 import { useMonacoModels } from './hooks/useMonacoModels'
 import { useShell } from './hooks/useShell'
 import { useTypeDefinitions } from './hooks/useTypeDefinitions'
@@ -29,6 +30,7 @@ function App() {
   useMonacoModels()
   useTypeDefinitions()
   useShell()
+  useFileWatcher()
 
   useEffect(() => {
     if (!monaco) return
@@ -67,6 +69,8 @@ function App() {
 
         {/* Editor + Terminal column (left, 55% width) */}
         <div className="flex flex-col overflow-hidden min-h-0" style={{ flex: '0 0 55%' }}>
+
+          {/* Tab bar */}
           <div className="flex items-center h-9 bg-[#252526] border-b border-[#404040] flex-shrink-0">
             <div className="flex items-center gap-2 px-4 h-full border-r border-[#404040] bg-[#1e1e1e] text-[#cccccc] text-xs select-none">
               <span className={FILE_ICON_COLOR[files[activeFile]?.language] ?? 'text-[#858585]'}>
@@ -75,13 +79,17 @@ function App() {
               <span>{activeFile.split('/').pop()}</span>
             </div>
           </div>
+          
           {/* Editor — takes 65% of vertical space */}
-          <div className="relative" style={{ flex: '0 0 65%' }}>
+          <div className="flex-1 overflow-hidden min-h-0">
             <Editor />
           </div>
-          <div className="overflow-hidden" style={{ flex: '0 0 35%' }}>
+
+          {/* Terminal — fixed 200px, never squashes editor */}
+          <div className="flex-shrink-0 overflow-hidden" style={{ height: '200px' }}>
             <Terminal />
           </div>
+
         </div>
 
         {/* Preview column (right, 45% width) */}

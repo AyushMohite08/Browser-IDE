@@ -13,10 +13,12 @@ interface FileStore {
   hydrated: boolean                  // prevents the app from booting the WebContainer before IndexedDB has finished loading
   setActiveFile: (path: string) => void
   updateFileContent: (path: string, content: string) => void
-  setFiles: (files: Record<string, FileEntry>) => void 
+  setFiles: (files: Record<string, FileEntry>) => void
   setHydrated: (value: boolean) => void
   addFile: (path: string, language: string) => void
   resetProject: () => void
+  deleteFile: (path: string) => void
+  renameFile: (oldPath: string, newPath: string) => void
 }
 
 export const INITIAL_FILES: Record<string, FileEntry> = {
@@ -128,21 +130,21 @@ export const useFileStore = create<FileStore>((set) => ({
   files: INITIAL_FILES,
   activeFile: 'App.tsx',
   hydrated: false,
-  
+
   setActiveFile: (path) => set({ activeFile: path }),
 
-  updateFileContent: (path, content) => 
+  updateFileContent: (path, content) =>
     set((state) => ({
       files: {
         ...state.files,
         [path]: { ...state.files[path], content },
       },
-  })),
+    })),
 
   setFiles: (files) => set({ files }),
   setHydrated: (value) => set({ hydrated: value }),
 
-  addFile: (path, language) => 
+  addFile: (path, language) =>
     set((state) => ({
       files: {
         ...state.files,
@@ -151,10 +153,35 @@ export const useFileStore = create<FileStore>((set) => ({
       activeFile: path,
     })),
 
-  resetProject: () => 
+  resetProject: () =>
     set({
       files: INITIAL_FILES,
       activeFile: 'src/App.tsx',
+    }),
+
+  deleteFile: (path) =>
+    set((state) => {
+      const newFiles = { ...state.files }
+      delete newFiles[path]
+      return {
+        files: newFiles,
+        activeFile: state.activeFile === path
+          ? Object.keys(newFiles)[0] ?? ''
+          : state.activeFile,
+      }
+    }),
+
+  renameFile: (oldPath, newPath) =>
+    set((state) => {
+      const newFiles = { ...state.files }
+      const entry = newFiles[oldPath]
+      if (!entry) return state
+      newFiles[newPath] = { ...entry, path: newPath }
+      delete newFiles[oldPath]
+      return {
+        files: newFiles,
+        activeFile: state.activeFile === oldPath ? newPath : state.activeFile,
+      }
     }),
 
 }))
