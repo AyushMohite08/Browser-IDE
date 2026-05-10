@@ -11,6 +11,8 @@ interface FileStore {
   files: Record<string, FileEntry>   // path → FileEntry
   activeFile: string                 // which file is open
   hydrated: boolean                  // prevents the app from booting the WebContainer before IndexedDB has finished loading
+  projectId: string                  // permanent project identity
+  projectName: string                // human readable 
   setActiveFile: (path: string) => void
   updateFileContent: (path: string, content: string) => void
   setFiles: (files: Record<string, FileEntry>) => void
@@ -19,6 +21,7 @@ interface FileStore {
   resetProject: () => void
   deleteFile: (path: string) => void
   renameFile: (oldPath: string, newPath: string) => void
+  setProjectName: (name: string) => void
 }
 
 export const INITIAL_FILES: Record<string, FileEntry> = {
@@ -127,6 +130,8 @@ export default App
 }
 
 export const useFileStore = create<FileStore>((set) => ({
+  projectId: crypto.randomUUID(),    // generated once, persisted to IndexedDB
+  projectName: 'My Project',
   files: INITIAL_FILES,
   activeFile: 'App.tsx',
   hydrated: false,
@@ -183,5 +188,7 @@ export const useFileStore = create<FileStore>((set) => ({
         activeFile: state.activeFile === oldPath ? newPath : state.activeFile,
       }
     }),
+
+    setProjectName: (name) => set({ projectName: name }),
 
 }))

@@ -295,3 +295,36 @@ xterm.js ships its own stylesheet that must be imported, to add it and use, open
 @import "@xterm/xterm/css/xterm.css";
 ```
 The old `terminalStore.ts` stored plain text lines. The new one just needs to hold a ref to the xterm instance so other parts of the app can write to it.
+Then updated the `terminal.tsx` for according to the terminalStore.ts changes
+
+Then we create hook `apps/web/src/hooks/useShell.ts`, this hook spawns a real `/bin/jsh` shell inside WebContainer and pipes it bidirectionally to xterm.js (any commands on xterm terminal are as it is run on webcontainer shell, any output on it is displayed as it is on xterm)
+
+the old hook use `addLine()` to append strings to the array store. Now it should `write()` directly to the xterm terminal in `apps/web/src/hooks/useWebContainer.ts`
+as we replaced the terminal with a proper one, this terminal would properly render the output as expected with colors instead of garbage characters.
+
+we call the useShell() hook in the App.tsx and it gets working for various commands like
+```
+ls
+ls src
+cat src/App.tsx
+touch src/NewFile.tsx
+npm install lodash   // -> this command also updates the package.json and the rest changes also seem to occur seemslessly
+``` 
+
+There are currently two separate processes running:
+1. useWebContainer spawns npm run dev programmatically and pipes its output to the terminal
+2. useShell spawns /bin/jsh as a separate interactive shell
+
+**Issue**: when the user runs touch src/NewFile.tsx, mkdir src/utils, or npm install three in the terminal, the WebContainer filesystem changes but the Zustand VFS store doesn't know. The sidebar doesnt show up with changes. 
+**Solution**: We need to periodically scan the WebContainer filesystem and reconcile it with the Zustand store. WebContainer doesn't have a native file watcher API exposed to us, so we use ***polling*** — every 2 seconds, read the WC filesystem tree and diff it against the store. For that we create a hook `apps/web/src/hooks/useFileWatcher.ts` and call that hook from the App.tsx
+**Note**: we ignore some files and folders like node_modules to avoid the mess and extra handling it brings for the VFS(virtual file system) on the browser.
+
+Then we added the Delete and Rename implementation for the files in the sidebar, earlier was happening only through terminal, now can be handled from sidebar.
+
+Right now projects only live in IndexedDB — one browser, one device. Next we would lets users save projects to their Google Drive and open them from any device, any browser, with zero setup.
+For that, We would have a portable project bundle — a single compressed file that represents the entire project state. It can go to:
+- A local download (user's machine)
+- Google Drive (cloud sync)
+- Future: S3, GitHub Gist, any destination
+This is the right abstraction. One serializer, multiple transport adapters. Clean separation.
+

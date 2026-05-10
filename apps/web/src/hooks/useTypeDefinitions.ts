@@ -1,3 +1,4 @@
+import { languages } from 'monaco-editor'
 import { useEffect } from 'react'
 import { useMonaco } from '@monaco-editor/react'
 
@@ -28,16 +29,17 @@ export function useTypeDefinitions() {
   useEffect(() => {
     if (!monaco) return
 
+    // Cast bypasses the type-level deprecation — runtime API is fully functional
+    const monacoTs = (monaco as any).languages.typescript
+
     TYPE_SOURCES.forEach(async ({url, path}) => {
       try {
         const res = await fetch(url)
         if (!res.ok) return
         const content = await res.text()
 
-        monaco.languages.typescript.typescriptDefaults.addExtraLib(
-          content,
-          path
-        )
+        monacoTs.typescriptDefaults.addExtraLib(content, path)
+
       } catch (err) {
         // Types unavailable offline — IntelliSense still works, just without
         // React-specific types

@@ -1,6 +1,7 @@
 import { useFileStore } from '../../store/fileStore'
 import { clearPersistedFiles } from '../../hooks/useFilePersistence'
 import { SUPPORTED_EXTENSIONS, PROTECTED_FILES } from '../../lib/fileUtils'
+import { downloadProject, uploadProject } from '../../lib/idepackIO'
 
 export function Toolbar() {
   const { addFile, resetProject, files } = useFileStore()
@@ -9,11 +10,19 @@ export function Toolbar() {
     const name = window.prompt('File path (e.g. src/components/Button.tsx):')
     if (!name || !name.trim()) return
 
-    const trimmed = name.trim().replace(/^\/+/, '').replace(/\/+$/, '') // strip leading and trailing slashes
+    const trimmed = name.trim().replace(/^\/+/, '').replace(/\/+$/, '').replace(/\r/g, '') // strip leading and trailing slashes
+
+    console.log('Input:', JSON.stringify(trimmed))
 
     // Each segment must be valid, separated by /
     const segments = trimmed.split('/')
     const segmentPattern = /^[a-zA-Z0-9_\-\.]+$/
+
+    const invalidSegment = segments.find(s => !segmentPattern.test(s))
+    if (invalidSegment) {
+      alert(`Invalid segment "${invalidSegment}".\n\nOnly letters, numbers, hyphens, underscores allowed.`)
+      return
+    }
 
     // Must have a name and a valid extension
     if (
@@ -59,25 +68,66 @@ export function Toolbar() {
       'Reset project to starter files? All your changes will be lost.'
     )
     if(!confirmed) return
+
+    // Clear IDB first
     await clearPersistedFiles()
+
+    // Then reset store — this will trigger a fresh IDB save of starter files
     resetProject()
   }
 
+  async function handleDownload() {
+    try {
+      await downloadProject()
+    } catch(err) {
+      alert(`Download failed: ${err.message}`)
+    }
+  }
+
+  async function handleUpload() {
+    const confirmed = window.confirm('Opening a .idepack file will replace your current project. Continue?')
+
+    if(!confirmed) return
+    try {
+      await uploadProject()
+    } catch {}
+  }
+
   return (
-    <div className="flex items-center gap-2 px-3 py-2 border-b border-[#404040] bg-[#252526]">
-      <button
-        onClick={handleNewFile}
-        className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-[#cccccc] bg-[#3c3c3c] hover:bg-[#4c4c4c] rounded transition-colors select-none"
-      >
-        + New file
-      </button>
-      <button
-        onClick={handleReset}
-        className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-[#858585] 
-        bg-[#2c2c2c] hover:text-[#f48771] hover:bg-[#3c3c3c] rounded transition-colors select-none ml-auto"
-      >
-        Reset
-      </button>
+    <div className="flex flex-col border-b border-[#404040] bg-[#252526]">
+      {/* Row 1 — file actions */}
+      <div className="flex items-center gap-2 px-3 py-2">
+        <button
+          onClick={handleNewFile}
+          className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-[#cccccc] bg-[#3c3c3c] hover:bg-[#4c4c4c] rounded transition-colors select-none"
+        >
+          + New file
+        </button>
+        <button
+          onClick={handleReset}
+          className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-[#858585] hover:text-[#f48771] hover:bg-[#3c3c3c] rounded transition-colors select-none ml-auto"
+        >
+          Reset
+        </button>
+      </div>
+
+      {/* Row 2 — project actions */}
+      <div className="flex items-center gap-2 px-3 pb-2">
+        <button
+          onClick={handleDownload}
+          className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-[#cccccc] bg-[#3c3c3c] hover:bg-[#4c4c4c] rounded transition-colors select-none"
+          title="Download project as .idepack"
+        >
+          ↓ Download
+        </button>
+        <button
+          onClick={handleUpload}
+          className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-[#cccccc] bg-[#3c3c3c] hover:bg-[#4c4c4c] rounded transition-colors select-none"
+          title="Open a .idepack file"
+        >
+          ↑ Open
+        </button>
+      </div>
     </div>
   )
 }

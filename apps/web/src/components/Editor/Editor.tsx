@@ -1,4 +1,5 @@
 import MonacoEditor, { useMonaco } from '@monaco-editor/react'
+import { languages } from 'monaco-editor'
 import { useEffect } from 'react'
 import { useFileStore } from '../../store/fileStore'
 
@@ -11,13 +12,16 @@ export function Editor() {
   useEffect(() => {
     if (!monaco) return
 
-    monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
-      target: monaco.languages.typescript.ScriptTarget.ESNext,
-      jsx: monaco.languages.typescript.JsxEmit.ReactJSX,
+    // Cast bypasses the type-level deprecation — runtime API is fully functional
+    const monacoTs = (monaco as any).languages.typescript
+
+    monacoTs.typescriptDefaults.setCompilerOptions({
+      target: monacoTs.ScriptTarget.ESNext,
+      jsx: monacoTs.JsxEmit.ReactJSX,
       jsxImportSource: 'react',
       esModuleInterop: true,
       allowSyntheticDefaultImports: true,
-      moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
+      moduleResolution: monacoTs.ModuleResolutionKind.NodeJs,
       baseUrl: 'file:///',
       paths: {},
       strict: false,
@@ -25,7 +29,7 @@ export function Editor() {
     })
 
     // Tell Monaco to show all diagnostics inline
-    monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
+    monacoTs.typescriptDefaults.setDiagnosticsOptions({
       noSemanticValidation: false,
       noSyntaxValidation: false,
     })

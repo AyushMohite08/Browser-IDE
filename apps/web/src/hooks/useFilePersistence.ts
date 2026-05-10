@@ -10,16 +10,23 @@ export async function clearPersistedFiles() {
 
 export function useFilePersistence() {
   const { setFiles, setHydrated, files, hydrated } = useFileStore()
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>()
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   // On mount - load from IndexedDB
   useEffect(() => {
 
     async function load() {
       try {
-        const saved = await get<typeof files>(IDB_KEY)
-        if(saved && Object.keys(saved).length > 0) {
-          setFiles(saved)
+        const saved = await get<{
+          files: typeof files
+          projectId: string
+          projectName: string
+        }>(IDB_KEY)
+
+        if(saved && Object.keys(saved.files ?? {}).length > 0) {
+          setFiles(saved.files)
+          if(saved.projectId) useFileStore.setState({ projectId: saved.projectId })
+          if(saved.projectName) useFileStore.setState({ projectName: saved.projectName })
         }
       } catch (err) {
         // IndexedDB unavailable — fall back to initial files silently
@@ -43,7 +50,11 @@ export function useFilePersistence() {
 
     saveTimer.current = setTimeout(async () => {
       try {
-        await set(IDB_KEY, files)
+        await set(IDB_KEY, {
+          files,
+          projectId: useFileStore.getState().projectId,
+          projectName: useFileStore.getState().projectName,
+        })
       } catch (err) {
         console.warn('Could not save to IndexedDB:', err)
       }
