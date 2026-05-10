@@ -47,6 +47,11 @@ export async function uploadProject(): Promise<void> {
           projectName: bundle.name,
         })
 
+        // Immediately persist to IDB so refresh restores it
+        const { set } = await import('idb-keyval')
+        await set('browser-ide-files-v2', fileEntries)
+        await set('browser-ide-meta-v2', { projectId: bundle.id, projectName: bundle.name })
+
         resolve()
       } catch(err: any) {
         alert(`Failed to open .idepack bundle file: ${err.message}`)

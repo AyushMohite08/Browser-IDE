@@ -1,5 +1,5 @@
 import { useFileStore } from '../../store/fileStore'
-import { clearPersistedFiles } from '../../hooks/useFilePersistence'
+import { clearPersistedFiles, cancelPendingPersistence } from '../../hooks/useFilePersistence'
 import { SUPPORTED_EXTENSIONS, PROTECTED_FILES } from '../../lib/fileUtils'
 import { downloadProject, uploadProject } from '../../lib/idepackIO'
 
@@ -69,11 +69,16 @@ export function Toolbar() {
     )
     if(!confirmed) return
 
+    // Cancel any pending debounced save first
+    cancelPendingPersistence()
+
+
     // Clear IDB first
     await clearPersistedFiles()
 
     // Then reset store — this will trigger a fresh IDB save of starter files
-    resetProject()
+    resetProject()   
+    window.location.reload()
   }
 
   async function handleDownload() {

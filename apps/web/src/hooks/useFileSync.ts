@@ -35,9 +35,18 @@ export function useFileSync() {
       debounceTimers.current[file.path] = setTimeout(async () => {
         try {
           const wc = await getWebContainer()
+
+          // Create parent directories if path is nested
+          const parts = file.path.split('/')
+          if (parts.length > 1) {
+            const dir = parts.slice(0, -1).join('/')
+            await wc.fs.mkdir(dir, { recursive: true })
+          }
+
           await wc.fs.writeFile(file.path, file.content)
-        } catch {
+        } catch (err) {
           // WebContainer not ready yet — safe to ignore
+          console.warn('FileSync write failed:', file.path, err)
         }
       }, 300)
     })
