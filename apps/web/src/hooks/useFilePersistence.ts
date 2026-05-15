@@ -1,14 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { get, set, del } from 'idb-keyval'
 import { useFileStore, INITIAL_FILES } from '../store/fileStore'
+import { useSyncStore } from '../store/syncStore'
 
-// const IDB_KEY = 'browser-ide-files'
 const FILES_KEY = 'browser-ide-files-v2'
 const META_KEY = 'browser-ide-meta-v2'
 
 // Exported so Toolbar can call it on reset
 export async function clearPersistedFiles() {
-  // await del(IDB_KEY)
   await del(FILES_KEY)
   await del(META_KEY)
 }
@@ -38,12 +37,6 @@ export function useFilePersistence() {
 
     async function load() {
       try {
-        // const saved = await get<{
-        //   files: typeof files
-        //   projectId: string
-        //   projectName: string
-        // }>(IDB_KEY)
-
         const savedFiles = await get<typeof files>(FILES_KEY)
         const savedMeta = await get<{ projectId: string, projectName: string }>(META_KEY)
 
@@ -57,11 +50,6 @@ export function useFilePersistence() {
           useFileStore.setState({ projectName: savedMeta.projectName })
         }
 
-        // if(saved && Object.keys(saved.files ?? {}).length > 0) {
-        //   setFiles(saved.files)
-        //   if(saved.projectId) useFileStore.setState({ projectId: saved.projectId })
-        //   if(saved.projectName) useFileStore.setState({ projectName: saved.projectName })
-        // }
       } catch (err) {
         // IndexedDB unavailable — fall back to initial files silently
         console.warn('Could not load from IndexedDB:', err)
@@ -76,31 +64,42 @@ export function useFilePersistence() {
   }, [])
 
   // On every file change — save to IndexedDB (debounced 1s)
+  // Mark dirty immediately when files change
   useEffect(() => {
 
     if(!hydrated) return 
+
+    // Never overwrite offline status
+    const currentStatus = useSyncStore.getState().status
+    if (currentStatus !== 'drive-error') {
+      useSyncStore.getState().setStatus('dirty')
+    }
 
     if (saveTimer.current) clearTimeout(saveTimer.current)
 
     saveTimer.current = setTimeout(async () => {
       try {
-        // await set(IDB_KEY, {
-        //   files,
-        //   projectId: useFileStore.getState().projectId,
-        //   projectName: useFileStore.getState().projectName,
-        // })
-
         const state = useFileStore.getState()
+        const { setStatus, setLastSaved, driveConnected } = useSyncStore.getState()
+        
+        setStatus('saving')
+
         await set(FILES_KEY, state.files)
         await set(META_KEY, {
           projectId: state.projectId,
           projectName: state.projectName,
         })
 
+        // If Drive connected, status becomes 'syncing' (handled by Drive hook later)
+        // For now just mark as locally saved
+        setLastSaved(new Date())
+        setStatus(driveConnected ? 'syncing' : 'saved')
+
       } catch (err) {
         console.warn('Could not save to IndexedDB:', err)
+        useSyncStore.getState().setStatus('idle')
       }
-    }, 1000)
+    }, 2000)
 
   }, [files, hydrated])
 
@@ -118,7 +117,6 @@ export function useFilePersistence() {
         projectName: state.projectName,
       })
 
-      // import('idb-keyval').then(({ set }) => set(IDB_KEY, files))
     }
 
     window.addEventListener('beforeunload', handleUnload)

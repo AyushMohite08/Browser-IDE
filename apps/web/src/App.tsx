@@ -5,8 +5,10 @@ import { FileTree } from './components/FileTree/FileTree'
 import { Terminal } from './components/Terminal/Terminal'
 import { Toolbar } from './components/Toolbar/Toolbar'
 import { Preview } from './components/Preview/Preview'
+import { SyncIndicator } from './components/SyncIndicator/SyncIndicator'
 import { FILE_ICON_COLOR, getFileIconLabel } from './lib/fileUtils'
 import { useFileStore } from './store/fileStore'
+import { useSyncStore } from './store/syncStore'
 import { useFileSync } from './hooks/useFileSync'
 import { useFilePersistence } from './hooks/useFilePersistence'
 import { useFileWatcher } from './hooks/useFileWatcher'
@@ -21,7 +23,6 @@ function App() {
   const [errorCount, setErrorCount] = useState(0)
 
   const { files, activeFile, setActiveFile } = useFileStore()
-  // const fileList = Object.values(files)
 
   // Boot WebContainer once when app loads
   useFilePersistence() 
@@ -101,8 +102,18 @@ function App() {
 
       {/* Status bar */}
       <div className="flex items-center justify-between h-6 px-3 bg-[#007acc] flex-shrink-0 select-none">
-        <span className="text-white text-[11px]">TypeScript</span>
+
+        {/* Left — project name + language */}
         <div className="flex items-center gap-3">
+          <span className="text-white text-[11px] font-medium">
+            {useFileStore.getState().projectName}
+          </span>
+          <span className="text-white/60 text-[11px]">TypeScript</span>
+        </div>
+
+        {/* Right — sync indicator + error count + cursor */}
+        <div className="flex items-center gap-4">
+          <SyncIndicator />
           {errorCount > 0 && (
             <span className="text-white text-[11px]">
               ⓪ {errorCount} {errorCount === 1 ? 'error' : 'errors'}
