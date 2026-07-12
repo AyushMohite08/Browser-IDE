@@ -13,22 +13,29 @@ interface SyncStore {
   status: SyncStatus
   lastSaved: Date | null
   driveConnected: boolean
+  driveError: boolean
   errorMessage: string | null
+  showToast: boolean
   setStatus: (status: SyncStatus) => void
   setLastSaved: (date: Date) => void
   setDriveConnected: (connected: boolean) => void
+  setDriveError: (error: boolean) => void
   setError: (message: string | null) => void
+  setShowToast: (show: boolean) => void
 }
 
 export const useSyncStore = create<SyncStore>((set) => ({
   status: 'idle',
   lastSaved: null,
   driveConnected: false,
+  driveError: false,
   errorMessage: null,
+  showToast: false,
 
   setStatus: (status) => set({ status }),
   setLastSaved: (date) => set({ lastSaved: date }),
   setDriveConnected: (connected) => set({ driveConnected: connected }),
+  setDriveError: (error) => set({ driveError: error }),
   setError: (message) => set({ errorMessage: message }),
+  setShowToast: (show) => set({ showToast: show }),
 }))
-

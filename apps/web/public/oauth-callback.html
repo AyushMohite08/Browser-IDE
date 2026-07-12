@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Authenticating...</title>
+  <style>
+    body { font-family: sans-serif; display: flex; align-items: center;
+           justify-content: center; height: 100vh; margin: 0; background: #1e1e1e; color: #ccc; }
+  </style>
+</head>
+<body>
+  <p>Authentication complete. Closing...</p>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+
+    const code = params.get('code');
+    const error = params.get('error') || hashParams.get('error');
+    const token = hashParams.get('access_token');
+    const expiresIn = hashParams.get('expires_in');
+
+    // BroadcastChannel works same-origin regardless of COOP
+    const channel = new BroadcastChannel('oauth-callback');
+    channel.postMessage({ code, error, token, expiresIn });
+    channel.close();
+
+    // Also write to localStorage as a fallback for browsers with strict COOP/COEP context isolation
+    try {
+      const data = { code, error, token, expiresIn, timestamp: Date.now() };
+      localStorage.setItem('oauth-callback-data', JSON.stringify(data));
+    } catch (e) {
+      console.error('Failed to write to localStorage:', e);
+    }
+
+    setTimeout(() => window.close(), 500);
+  </script>
+</body>
+</html>

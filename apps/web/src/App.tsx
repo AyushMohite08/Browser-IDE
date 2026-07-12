@@ -6,9 +6,12 @@ import { Terminal } from './components/Terminal/Terminal'
 import { Toolbar } from './components/Toolbar/Toolbar'
 import { Preview } from './components/Preview/Preview'
 import { SyncIndicator } from './components/SyncIndicator/SyncIndicator'
+import { Toast } from './components/Toast/Toast'
 import { FILE_ICON_COLOR, getFileIconLabel } from './lib/fileUtils'
 import { useFileStore } from './store/fileStore'
 import { useSyncStore } from './store/syncStore'
+import { useDriveAuth } from './hooks/useDriveAuth'
+import { useDriveSync } from './hooks/useDriveSync'
 import { useFileSync } from './hooks/useFileSync'
 import { useFilePersistence } from './hooks/useFilePersistence'
 import { useFileWatcher } from './hooks/useFileWatcher'
@@ -32,6 +35,8 @@ function App() {
   useTypeDefinitions()
   useShell()
   useFileWatcher()
+  useDriveAuth()
+  useDriveSync()
 
   useEffect(() => {
     if (!monaco) return
@@ -123,6 +128,7 @@ function App() {
         </div>
       </div>
 
+      <Toast />
     </div>
   )
 }
