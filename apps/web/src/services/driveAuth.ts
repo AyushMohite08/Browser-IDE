@@ -80,6 +80,7 @@ export function startDriveAuth(): void {
     store.setStatus('drive-error')
     store.setDriveError(true)
     store.setError(`OAuth error: ${errorMsg}`)
+    store.setShowToast(true)
   }
 
   // 1. Dual listener: localStorage storage events

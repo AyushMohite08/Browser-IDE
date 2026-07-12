@@ -7,7 +7,8 @@ import { set as idbSet } from 'idb-keyval'
 import { bundleToFileEntries } from '../lib/bundleEngine'
 
 export function useDriveSync() {
-  const { files, projectId, projectName } = useFileStore()
+  // Destructure hydrated state to ensure we wait for IndexedDB metadata loading before running sync operations
+  const { files, projectId, projectName, hydrated } = useFileStore()
   const { driveConnected, status, setStatus, setError } = useSyncStore()
 
   const driveFileIdRef = useRef<string | null>(null)
@@ -15,12 +16,7 @@ export function useDriveSync() {
   const isSyncingRef = useRef<boolean>(false)
 
   // ─── Helper: run a Drive API operation with automatic 401 retry ─────────────
-  // If the in-memory token is expired, silent refresh is attempted first.
-  // If the operation returns 401, a forced silent refresh is attempted and the
-  // operation is retried once. If either refresh fails, the error propagates and
-  // driveAuth.ts handles the State 6b transition (driveError = true, toast, etc.).
   async function runWithRetry<T>(operation: (token: string) => Promise<T>): Promise<T> {
-    // Get a valid token, refreshing silently if needed
     let token = getAccessToken()
     if (!token) {
       console.log('[DriveSync] No token in memory — attempting silent refresh before operation...')
@@ -30,10 +26,6 @@ export function useDriveSync() {
     try {
       return await operation(token)
     } catch (err: any) {
-      // Bug 6 fix: only retry on 401 AND only if the session still exists.
-      // If the first refreshToken() call already triggered State 6b (removed
-      // SESSION_CONNECTED_KEY), we must not call refreshToken(true) again —
-      // it would immediately reject and double-fire State 6b transitions.
       if (err instanceof DriveApiError && err.status === 401 && isSessionConnected()) {
         console.warn('[DriveSync] 401 received — forcing silent refresh and retrying...')
         const refreshedToken = await refreshToken(true) // throws → State 6b if refresh fails
@@ -45,10 +37,10 @@ export function useDriveSync() {
   }
 
   // ─── Effect 1: Restore cached file ID on mount / on Drive connect ──────────
-  // Handles State 10 (page refresh while connected) and State 3 restoration.
-  // If the file ID is already in sessionStorage, we can skip the initial sync
-  // prompt entirely.
+  // Guarded by 'hydrated' to ensure we only search using the real, persisted projectId
   useEffect(() => {
+    if (!hydrated) return
+
     if (driveConnected && projectId) {
       const cached = sessionStorage.getItem(`drive_file_id_${projectId}`)
       if (cached) {
@@ -63,29 +55,21 @@ export function useDriveSync() {
         console.log('[DriveSync] Restored file ID from sessionStorage:', cached)
       }
     }
-  }, [driveConnected, projectId])
+  }, [driveConnected, projectId, hydrated])
 
   // ─── Effect 2: Initial sync when Drive becomes connected ───────────────────
-  // Dependency array: [driveConnected, projectId] ONLY.
-  //
-  // Bug 4 fix: 'status' was previously in the dep array, causing an infinite
-  // re-fire loop:
-  //   startDriveAuth() sets status='saved' → this effect fires
-  //   initialSync() calls setStatus('syncing') → triggers re-render
-  //   status changed → effect tries to re-fire while first run is still going
-  //
-  // 'driveConnected' flipping to true is sufficient to re-trigger initial sync
-  // after a reconnect. When driveConnected flips to false (error/disconnect),
-  // the guard below resets the refs, so the next true flip starts clean.
+  // Guarded by 'hydrated' to prevent race conditions during page reload bootstrap
   useEffect(() => {
+    if (!hydrated) return
+
     if (!driveConnected) {
-      // Reset refs when Drive disconnects (State 9 / State 6b)
+      // Reset refs when Drive disconnects
       isInitialSyncDoneRef.current = false
       driveFileIdRef.current = null
       return
     }
 
-    // Effect 1 may have already restored state from sessionStorage (State 10)
+    // Effect 1 may have already restored state from sessionStorage
     if (isInitialSyncDoneRef.current) return
 
     async function initialSync() {
@@ -145,12 +129,8 @@ export function useDriveSync() {
       } catch (err: any) {
         console.error('[DriveSync] Initial sync failed:', err)
 
-        // If driveAuth.ts already transitioned to State 6b, don't overwrite those
-        // store values — they're already correct (driveConnected=false, driveError=true,
-        // showToast=true). Only apply the generic drive-error if State 6b wasn't set.
         const currentState = useSyncStore.getState()
         if (!currentState.driveError) {
-          // Bug 5 fix: non-auth errors (e.g. network drop) also set driveError + toast
           setStatus('drive-error')
           setError(err.message || 'Initial sync failed.')
           currentState.setDriveError(true)
@@ -160,22 +140,24 @@ export function useDriveSync() {
     }
 
     initialSync()
-  }, [driveConnected, projectId]) // Bug 4 fix: no 'status' here
+  }, [driveConnected, projectId, hydrated])
 
-  // ─── Effect 3: Auto-sync when status becomes 'syncing' (State 4) ───────────
-  // Triggered by the file persistence hook when files are saved to IndexedDB.
+  // ─── Effect 3: Auto-sync when status becomes 'syncing' ─────────────────────
+  // Guarded by 'hydrated' to ensure we only write to Google Drive with the correct projectId
   useEffect(() => {
+    if (!hydrated) return
+
     // Only react to explicit 'syncing' status, and only one at a time
     if (status !== 'syncing' || isSyncingRef.current) return
 
     // Wait until initial sync has completed
     if (!isInitialSyncDoneRef.current) {
-      setStatus('saved') // revert — not ready yet
+      setStatus('saved')
       return
     }
 
     if (!driveConnected) {
-      setStatus('saved') // revert — Drive not connected
+      setStatus('saved')
       return
     }
 
@@ -196,22 +178,18 @@ export function useDriveSync() {
       } catch (err: any) {
         console.error('[DriveSync] Auto-sync failed:', err)
 
-        // If driveAuth.ts already transitioned to State 6b, don't overwrite.
         const currentState = useSyncStore.getState()
         if (!currentState.driveError) {
-          // Bug 5 fix: non-auth errors also show the error state and toast
           setStatus('drive-error')
           setError(err.message || 'Auto-sync failed.')
           currentState.setDriveError(true)
           currentState.setShowToast(true)
         }
-        // NOTE: Known limitation — no automatic retry when network recovers.
-        // The user must make a file change to trigger another sync cycle (Phase 6).
       } finally {
         isSyncingRef.current = false
       }
     }
 
     syncChanges()
-  }, [status, files, projectId, projectName, driveConnected])
+  }, [status, files, projectId, projectName, driveConnected, hydrated])
 }
