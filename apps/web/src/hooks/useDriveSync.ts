@@ -3,11 +3,11 @@ import { useFileStore } from '../store/fileStore'
 import { useSyncStore } from '../store/syncStore'
 import { getAccessToken, refreshToken, isSessionConnected } from '../services/driveAuth'
 import { findProjectFile, uploadProjectToDrive, downloadProjectFromDrive, DriveApiError } from '../services/driveSync'
-import { set as idbSet } from 'idb-keyval'
+import { getProjectDir, clearProjectDir, writeAllOpfsFiles, writeOpfsMeta } from '../lib/opfs'
 import { bundleToFileEntries } from '../lib/bundleEngine'
 
 export function useDriveSync() {
-  // Destructure hydrated state to ensure we wait for IndexedDB metadata loading before running sync operations
+  // Destructure hydrated state to ensure we wait for OPFS metadata loading before running sync operations
   const { files, projectId, projectName, hydrated } = useFileStore()
   const { driveConnected, status, setStatus, setError } = useSyncStore()
 
@@ -104,8 +104,15 @@ export function useDriveSync() {
               projectName: bundle.name,
             })
 
-            await idbSet('browser-ide-files-v2', fileEntries)
-            await idbSet('browser-ide-meta-v2', { projectId: bundle.id, projectName: bundle.name })
+            // Clear the OPFS project directory first so any files removed upstream
+            // in Drive do not ghost locally, then write all Drive files fresh.
+            const localProjectId = useFileStore.getState().projectId
+            await clearProjectDir(localProjectId)
+            const projectDir = await getProjectDir(localProjectId)
+            await writeAllOpfsFiles(projectDir, fileEntries)
+            await writeOpfsMeta(projectDir, { projectId: bundle.id, projectName: bundle.name })
+            // Keep localStorage in sync — fileStore reads this at module init on next boot
+            localStorage.setItem('browser-ide-project-id', bundle.id)
 
             console.log('[DriveSync] Loaded project from Drive.')
           } else {

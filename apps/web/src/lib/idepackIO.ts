@@ -47,10 +47,16 @@ export async function uploadProject(): Promise<void> {
           projectName: bundle.name,
         })
 
-        // Immediately persist to IDB so refresh restores it
-        const { set } = await import('idb-keyval')
-        await set('browser-ide-files-v2', fileEntries)
-        await set('browser-ide-meta-v2', { projectId: bundle.id, projectName: bundle.name })
+        // Immediately persist to OPFS so a refresh restores the imported project
+        const { getProjectDir, clearProjectDir, writeAllOpfsFiles, writeOpfsMeta } = await import('./opfs')
+        const localProjectId = useFileStore.getState().projectId
+        // Clear first so ghost files from the previous project don't persist
+        await clearProjectDir(localProjectId)
+        const projectDir = await getProjectDir(localProjectId)
+        await writeAllOpfsFiles(projectDir, fileEntries)
+        await writeOpfsMeta(projectDir, { projectId: bundle.id, projectName: bundle.name })
+        // Keep localStorage in sync — fileStore reads this at module init on next boot
+        localStorage.setItem('browser-ide-project-id', bundle.id)
 
         resolve()
       } catch(err: any) {

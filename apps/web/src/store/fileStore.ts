@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { get, set } from 'idb-keyval'
 
 export interface FileEntry {
   path: string        // e.g. 'App.tsx'
@@ -10,8 +9,8 @@ export interface FileEntry {
 interface FileStore {
   files: Record<string, FileEntry>   // path → FileEntry
   activeFile: string                 // which file is open
-  hydrated: boolean                  // prevents the app from booting the WebContainer before IndexedDB has finished loading
-  projectId: string                  // permanent project identity
+  hydrated: boolean                  // prevents the app from booting the WebContainer before OPFS has finished loading
+  projectId: string                  // permanent project identity — stable via localStorage
   projectName: string                // human readable 
   setActiveFile: (path: string) => void
   updateFileContent: (path: string, content: string) => void
@@ -130,10 +129,19 @@ export default App
 }
 
 export const useFileStore = create<FileStore>((set) => ({
-  projectId: crypto.randomUUID(),    // generated once, persisted to IndexedDB
+  projectId: (() => {
+    // Read the stable project ID from localStorage synchronously at module init.
+    // On first ever open there is no stored ID, so we generate one and persist it.
+    // This value is used as the OPFS directory name and the Drive bundle identifier.
+    const stored = localStorage.getItem('browser-ide-project-id')
+    if (stored) return stored
+    const fresh = crypto.randomUUID()
+    localStorage.setItem('browser-ide-project-id', fresh)
+    return fresh
+  })(),
   projectName: 'My Project',
   files: INITIAL_FILES,
-  activeFile: 'App.tsx',
+  activeFile: 'src/App.tsx',
   hydrated: false,
 
   setActiveFile: (path) => set({ activeFile: path }),
