@@ -17,14 +17,14 @@ import {
 // ─── Reset helper — exported for Toolbar ─────────────────────────────────────
 // del() is correct here — we want to fully remove the project directory on reset.
 export async function clearPersistedFiles(): Promise<void> {
-  const { projectId } = useFileStore.getState()
+  const { projectId, projectName } = useFileStore.getState()
   await clearProjectDir(projectId)
   // Immediately seed the fresh directory with INITIAL_FILES so OPFS is never
   // partially empty. Without this, only edited files reach OPFS before the
   // next potential tab close, causing missing files on the subsequent load.
   const projectDir = await getProjectDir(projectId)
   await writeAllOpfsFiles(projectDir, INITIAL_FILES)
-  await writeOpfsMeta(projectDir, { projectId, projectName: 'My Project' })
+  await writeOpfsMeta(projectDir, { projectId, projectName })
 }
 
 // ─── Module-level timer ID ────────────────────────────────────────────────────
