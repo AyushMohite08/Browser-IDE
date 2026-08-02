@@ -1,4 +1,3 @@
-import { languages } from 'monaco-editor'
 import { useEffect } from 'react'
 import { useMonaco } from '@monaco-editor/react'
 

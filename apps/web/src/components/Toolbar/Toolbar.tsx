@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useFileStore } from '../../store/fileStore'
 import { clearPersistedFiles, cancelPendingPersistence } from '../../hooks/useFilePersistence'
 import { SUPPORTED_EXTENSIONS, PROTECTED_FILES } from '../../lib/fileUtils'
@@ -9,7 +8,7 @@ import { startDriveAuth, signOut } from '../../services/driveAuth'
 
 export function Toolbar() {
   const { addFile, resetProject, files } = useFileStore()
-  const { driveConnected, driveError, status } = useSyncStore()
+  const { driveConnected, driveError } = useSyncStore()
 
   function handleNewFile() {
     const name = window.prompt('File path (e.g. src/components/Button.tsx):')
@@ -84,7 +83,7 @@ export function Toolbar() {
     try {
       await downloadProject()
     } catch(err) {
-      alert(`Download failed: ${err.message}`)
+      alert(`Download failed: ${(err as Error).message}`)
     }
   }
 

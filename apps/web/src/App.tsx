@@ -9,7 +9,6 @@ import { SyncIndicator } from './components/SyncIndicator/SyncIndicator'
 import { Toast } from './components/Toast/Toast'
 import { FILE_ICON_COLOR, getFileIconLabel } from './lib/fileUtils'
 import { useFileStore } from './store/fileStore'
-import { useSyncStore } from './store/syncStore'
 import { useDriveAuth } from './hooks/useDriveAuth'
 import { useDriveSync } from './hooks/useDriveSync'
 import { useFileSync } from './hooks/useFileSync'
@@ -25,7 +24,7 @@ function App() {
   const monaco = useMonaco()
   const [errorCount, setErrorCount] = useState(0)
 
-  const { files, activeFile, setActiveFile } = useFileStore()
+  const { files, activeFile } = useFileStore()
 
   // Boot WebContainer once when app loads
   useFilePersistence() 

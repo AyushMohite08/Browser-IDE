@@ -47,7 +47,7 @@ async function readAllFiles(
 
 export function useFileWatcher() {
   const wcReady = useTerminalStore((s) => s.wcReady)
-  const { files, updateFileContent, addFile } = useFileStore()
+  const { updateFileContent, addFile } = useFileStore()
   const intervalRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
 
   useEffect(() => {

@@ -46,7 +46,7 @@ export function useShell() {
         })
 
         // Listen for server-ready from whichever process starts vite
-        wc.on('server-ready', (port, url) => {
+        wc.on('server-ready', (_port, url) => {
           setUrl(url)
           setStatus('ready')
         })

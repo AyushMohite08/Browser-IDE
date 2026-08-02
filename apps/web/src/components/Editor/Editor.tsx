@@ -1,5 +1,4 @@
 import MonacoEditor, { useMonaco } from '@monaco-editor/react'
-import { languages } from 'monaco-editor'
 import { useEffect } from 'react'
 import { useFileStore } from '../../store/fileStore'
 

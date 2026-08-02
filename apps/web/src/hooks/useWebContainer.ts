@@ -73,7 +73,7 @@ export function useWebContainer() {
         write('\r\nShell ready — run "npm run dev" to start the server.\r\n\r\n')
 
       } catch (err) {
-        write(`\r\nERROR: ${err.message}\r\n`)
+        write(`\r\nERROR: ${(err as Error).message}\r\n`)
         setStatus('error')
       }
     }
